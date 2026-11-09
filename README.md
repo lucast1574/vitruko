@@ -16,6 +16,10 @@ Database tests require TEST_DATABASE_URL pointing at a disposable database named
 
 ## Public URLs
 
-Landing https://vitruko.nexode.app · Console https://app-vitruko.nexode.app · API https://api-vitruko.nexode.app
+Landing https://vitruko.lat · Console https://app.vitruko.lat · API https://api.vitruko.lat
+
+`www.vitruko.lat` redirects to the canonical site. These are the migration targets; the production cutover is pending the external DNS zone. On 9 November 2026 both delegated BanaHosting nameservers returned REFUSED for the domain. Publish A records for `@`, `app`, `api` and `www` pointing to `38.224.68.30` (or equivalent records). The four HTTPS routes are attached to the existing Dokploy application, and the new hosts are authorized in its existing Firebase project.
+
+After DNS and HTTPS are verified, set APP_URL and SITE_URL to the console and site URLs above, deploy this build, and update the existing Vitruko Stripe webhook to `https://api.vitruko.lat/stripe/webhook`. Keep the current Nexode Stripe account, keys, product/price IDs, portal configuration and webhook signing secret. Verify new-host login, billing return URLs and webhook delivery before removing the three old Vitruko domain routes. The current production configuration stays available until that cutover.
 
 Six prerendered public pages, canonical URLs, Open Graph images, structured data, sitemap and robots. Private console/auth routes use noindex; missing pages return 404. The animated brand entrance runs once per tab, respects reduced motion and never gates the rendered content.
