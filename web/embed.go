@@ -38,7 +38,13 @@ func Handler() http.Handler {
 			return
 		}
 		if verification != "" && status == 200 && file != "shell.html" {
-			data = []byte(strings.Replace(string(data), "</head>", `<meta name="google-site-verification" content="`+html.EscapeString(verification)+`"></head>`, 1))
+			tags := ""
+			for _, value := range strings.Split(verification, ",") {
+				if value = strings.TrimSpace(value); value != "" {
+					tags += `<meta name="google-site-verification" content="` + html.EscapeString(value) + `">`
+				}
+			}
+			data = []byte(strings.Replace(string(data), "</head>", tags+"</head>", 1))
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
@@ -54,11 +60,12 @@ func Handler() http.Handler {
 			return
 		}
 		host := strings.ToLower(strings.Split(r.Host, ":")[0])
-		if host == "www.vitruko.lat" {
-			http.Redirect(w, r, "https://vitruko.lat"+r.URL.RequestURI(), http.StatusPermanentRedirect)
+		urlPath := path.Clean(r.URL.Path)
+		if urlPath == "/app/mcp" {
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+			http.Redirect(w, r, "/app?connect=codex", http.StatusTemporaryRedirect)
 			return
 		}
-		urlPath := path.Clean(r.URL.Path)
 		if urlPath == "/index.html" {
 			urlPath = "/"
 		}
@@ -71,7 +78,7 @@ func Handler() http.Handler {
 			return
 		}
 		if file, ok := pages[urlPath]; ok {
-			if host == "api.vitruko.lat" || host == "app.vitruko.lat" {
+			if host == "api.vitruko.lat" || host == "app.vitruko.lat" || host == "www.vitruko.lat" {
 				http.Redirect(w, r, "https://vitruko.lat"+urlPath, http.StatusPermanentRedirect)
 				return
 			}
@@ -86,7 +93,7 @@ func Handler() http.Handler {
 			serveHTML(w, r, file, 200)
 			return
 		}
-		if urlPath == "/sitemap.xml" && (host == "api.vitruko.lat" || host == "app.vitruko.lat") {
+		if urlPath == "/sitemap.xml" && (host == "api.vitruko.lat" || host == "app.vitruko.lat" || host == "www.vitruko.lat") {
 			http.Redirect(w, r, "https://vitruko.lat/sitemap.xml", http.StatusPermanentRedirect)
 			return
 		}

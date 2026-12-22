@@ -41,34 +41,35 @@
   letter-spacing: -0.05em;
 }
 .v-hero {
-  padding-top: 32px;
-  padding-bottom: 100px;
-}
-.hero-title {
   display: grid;
-  grid-template-columns: 1.3fr 0.7fr;
-  align-items: end;
-  gap: 60px;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 48px;
+  padding-top: 40px;
+  padding-bottom: 80px;
 }
+.hero-intro { min-width: 0; }
+.hero-title { display: block; }
 .v-hero h1 {
-  font-size: clamp(52px, 7.6vw, 112px);
-  line-height: 1.05;
+  font-size: clamp(44px, 4.8vw, 72px);
+  line-height: 1.08;
   margin: 0;
 }
 .hero-lead {
-  font-size: 20px;
-  line-height: 1.6;
-  max-width: 400px;
-  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 1.65;
+  max-width: 40ch;
+  margin: 24px 0 0;
 }
 .hero-cta {
   display: flex;
   align-items: center;
-  gap: 24px;
-  margin: 36px 0 56px;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 28px 0 0;
 }
 .hero-cta > span {
-  font-size: 14px;
+  font-size: 12px;
   color: var(--muted);
 }
 .v-landing .button {
@@ -77,92 +78,22 @@
   min-height: 52px;
 }
 .v-showcase {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 520px;
-  background: var(--mint);
-  position: relative;
-  align-items: center;
-}
-.shop-window {
-  height: 100%;
   display: flex;
   flex-direction: column;
-  background: #dbe3d9;
-  padding: 28px 32px;
+  min-height: 440px;
+  margin: 0;
+  padding: 28px;
+  gap: 20px;
+  background: var(--mint);
 }
-.window-top,
-.shop-caption,
-.sheet-top,
-.sheet-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  font-size: 13px;
-}
-.v-object {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  min-height: 330px;
-}
-.v-object img {
-  width: 90%;
-  height: 330px;
-  object-fit: contain;
-}
-.shop-caption {
-  flex-wrap: wrap;
-}
-.shop-caption > strong {
-  font-size: 20px;
-}
-.object-tabs {
-  display: flex;
-  gap: 5px;
-}
-.object-tabs button {
-  border: 0;
-  background: transparent;
-  padding: 9px 12px;
-  font-size: 13px;
-  color: var(--ink);
-}
-.object-tabs button[aria-selected="true"] {
-  background: var(--ink);
-  color: white;
-}
-.object-tabs button:hover {
-  background: var(--accent);
-  color: white;
-}
-.data-sheet {
-  min-width:0;
-  padding: 32px;
-  background: #202623;
-  color: #f5f6f2;
-  margin: 40px 30px 40px -18px;
-  position: relative;
-}
-.v-showcase .data-sheet h2 {
- font-size:clamp(26px,2.8vw,36px); line-height:1.15; letter-spacing:-.035em; margin:10px 0 16px;
-}
-.sheet-product {margin:30px 0 24px;}
-.sheet-brand {font-size:12px; color:#c0d2c0;}
-.sheet-product p {font-size:16px; line-height:1.6; color:#dbe3d9; margin:0; max-width:36ch;}
-.sheet-fields {margin:0;}
-.sheet-fields > div {display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid #ffffff1a; font-size:13px;}
-.sheet-fields dt {color:#c0d2c0;}
-.sheet-fields dd {margin:0; text-align:right;}
-.sheet-context {font-size:13px; color:#c0d2c0; line-height:1.6; margin:20px 0 18px; max-width:44ch;}
-.sheet-docs {display:inline-flex; align-items:center; gap:8px; font-size:14px; color:#f5f6f2; padding:6px 0;}
-.sheet-docs:hover, .sheet-docs:focus-visible {text-decoration:underline; color:#dce8a0;}
-.data-sheet .sheet-bottom {margin-top:26px; font-size:11px;}
-.sheet-bottom {
-  color: #c0d2c0;
-  font-size: 12px;
-}
+.hero-source { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.v-object { flex: 1; display: grid; place-items: center; min-height: 280px; }
+.v-object img { width: 80%; height: 280px; object-fit: contain; }
+.hero-product-caption { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.hero-product-caption > div { display: grid; gap: 4px; }
+.hero-product-caption span { font-size: 12px; color: var(--muted); }
+.hero-product-caption strong { font-size: 20px; font-weight: 500; }
+.hero-product-caption > svg { flex: none; color: var(--accent); }
 .v-landing h2 {
   font-size: clamp(30px, 4.1vw, 62px);
   line-height: 1.14;
@@ -479,26 +410,11 @@
     gap: 35px;
   }
   .hero-lead {
+    margin-top: 20px;
     font-size: 17px;
   }
   .v-showcase {
     min-height: 460px;
-  }
-  .shop-window {
-    padding: 22px;
-  }
-  .data-sheet {
-    margin: 25px 18px 25px -14px;
-    padding: 22px;
-  }
-  .data-sheet pre {
-    font-size: 12px;
-  }
-  .shop-caption > strong {
-    font-size: 17px;
-  }
-  .object-tabs button {
-    padding: 8px;
   }
   .v-statement {
     gap: 40px;
@@ -560,57 +476,37 @@
     width: 27px;
     height: 32px;
   }
-  .hero-title {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
+  .hero-title { display: block; }
   .v-hero {
-    padding-top: 32px;
-    padding-bottom: 65px;
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-top: 24px;
+    padding-bottom: 56px;
   }
   .v-hero h1 {
-    font-size: clamp(39px, 9.6vw, 64px);
+    font-size: clamp(40px, 10.5vw, 64px);
     letter-spacing: -0.055em;
-    line-height: 1.15;
+    line-height: 1.12;
   }
   .hero-lead {
+    margin-top: 20px;
     font-size: 17px;
     max-width: 500px;
   }
   .hero-cta {
-    margin: 28px 0 36px;
+    margin: 24px 0 0;
     gap: 16px;
     flex-wrap: wrap;
   }
   .hero-cta > span {
     font-size: 12px;
   }
-  .v-showcase {
-    grid-template-columns: 1fr;
-  }
-  .shop-window {
-    padding: 22px;
-  }
+  .v-showcase { min-height: 340px; padding: 24px; gap: 16px; }
   .v-object {
-    min-height: 245px;
+    min-height: 220px;
   }
   .v-object img {
-    height: 245px;
-  }
-  .data-sheet {
-    margin: 0 18px 22px;
-    padding: 22px;
-  }
-  .data-sheet pre {
-    font-size: 12px;
-    margin: 24px 0;
-    line-height: 1.7;
-  }
-  .sheet-top {
-    font-size: 12px;
-  }
-  .sheet-bottom {
-    font-size: 11px;
+    height: 220px;
   }
   .v-statement {
     padding: 64px 20px;
@@ -746,3 +642,17 @@
     transition: none !important;
   }
 }
+
+@media (max-width:1100px) and (min-width:701px){
+ .v-hero{grid-template-columns:1fr;gap:40px;padding-top:32px}
+ .hero-intro{max-width:720px}
+ .v-hero h1{font-size:64px}
+ .hero-lead{max-width:52ch}
+ .v-showcase{max-width:900px;width:100%;min-height:460px}
+ .v-object img{height:280px}
+}
+
+.link-preview-demo {display:flex;align-items:center;gap:12px;min-width:0;padding:22px 16px;margin:28px 0;background:var(--surface);border-radius:12px;font-size:14px;color:var(--accent);}
+.link-preview-demo span {min-width:0;overflow-wrap:anywhere;flex:1;}
+.link-preview-demo svg {flex-shrink:0;}
+.link-preview-copy {font-size:17px;line-height:1.6;max-width:35ch;color:var(--muted);}

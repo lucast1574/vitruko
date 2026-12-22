@@ -1,5 +1,9 @@
 # Vitruko
 
+## Google Login con dominio propio
+
+Configura `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY` y `FIREBASE_APP_ID`. El hostname HTTPS de `SITE_URL` (`vitruko.lat`) se publica como `authDomain`; sin un sitio HTTPS válido se conserva el dominio predeterminado del proyecto. El servidor sirve `/__/auth/*` mediante un proxy al proyecto Firebase y elimina las cookies y credenciales locales de la solicitud saliente. Autoriza los dominios públicos en Firebase y registra `https://vitruko.lat/__/auth/handler` en el cliente OAuth, junto con los orígenes HTTPS de la web y del panel.
+
 Go API + React/Vite console for public product metadata, extracted from The Date linkpreview implementation. Own PostgreSQL, account sessions, API keys, quotas and Nexode Stripe products. No geography dependencies.
 
 ## API
@@ -18,8 +22,58 @@ Database tests require TEST_DATABASE_URL pointing at a disposable database named
 
 Landing https://vitruko.lat · Console https://app.vitruko.lat · API https://api.vitruko.lat
 
-`www.vitruko.lat` redirects to the canonical site. These are the migration targets; the production cutover is pending the external DNS zone. On 9 November 2026 both delegated BanaHosting nameservers returned REFUSED for the domain. Publish A records for `@`, `app`, `api` and `www` pointing to `38.224.68.30` (or equivalent records). The four HTTPS routes are attached to the existing Dokploy application, and the new hosts are authorized in its existing Firebase project.
-
-After DNS and HTTPS are verified, set APP_URL and SITE_URL to the console and site URLs above, deploy this build, and update the existing Vitruko Stripe webhook to `https://api.vitruko.lat/stripe/webhook`. Keep the current Nexode Stripe account, keys, product/price IDs, portal configuration and webhook signing secret. Verify new-host login, billing return URLs and webhook delivery before removing the three old Vitruko domain routes. The current production configuration stays available until that cutover.
-
 Six prerendered public pages, canonical URLs, Open Graph images, structured data, sitemap and robots. Private console/auth routes use noindex; missing pages return 404. The animated brand entrance runs once per tab, respects reduced motion and never gates the rendered content.
+
+## MCP para Claude Code y Codex
+
+Producción: [sitio](https://vitruko.lat), [panel](https://app.vitruko.lat),
+[API](https://api.vitruko.lat), [documentación](https://vitruko.lat/documentacion),
+[guía MCP](https://vitruko.lat/mcp) y [OpenAPI](https://api.vitruko.lat/openapi.json).
+
+Abre **Conectar mi asistente** en el Resumen del panel y copia las instrucciones para tu asistente.
+La API key privada se prepara automáticamente y se reutiliza entre asistentes.
+Se guarda cifrada con AES-256-GCM y AAD por usuario; el hash se valida como el
+resto de API keys. Se puede revocar desde API keys; copiar no revive claves revocadas
+sin la acción explícita de renovar. La conexión cuenta en el límite de 10 claves.
+
+Endpoint Streamable HTTP: `https://api.vitruko.lat/mcp`, con
+`Authorization: Bearer TU_API_KEY`. El SDK oficial implementa el protocolo.
+`vitruko_me` consulta cuenta, permisos y cuota sin gastar peticiones.
+`vitruko_documentation` devuelve el OpenAPI actual. Las herramientas de datos
+reutilizan las validaciones, permisos, protección de proveedores y cuotas REST.
+No hay herramientas para modificar suscripciones ni efectuar pagos.
+
+Configurar `MCP_KEY_ENCRYPTION_KEY` como 32 bytes hexadecimales aleatorios por
+entorno. Mantenerla estable entre despliegues y protegerla como secreto de producción.
+No reemplazarla sin migrar los secretos existentes. Una conexión MCP sin esta
+variable falla de forma cerrada; el resto de la plataforma continúa funcionando.
+
+SEO: páginas públicas prerenderizadas, canonical al dominio principal, metadatos
+sociales, JSON-LD, sitemap y `llms.txt`. El panel, autenticación y operaciones
+de API permanecen fuera del índice. El subdominio API dirige la portada y
+documentación al sitio canónico. Las URLs de OAuth son
+`https://vitruko.lat/__/auth/handler`, con helpers servidos bajo el mismo dominio.
+
+
+## Correos transaccionales
+
+Las plantillas se generan con React Email (`npm --prefix web run emails:build`) en
+HTML y texto, y se incorporan al ejecutable Go. El runtime no necesita Node.
+`RESEND_API_KEY`, `MAIL_FROM` y `MAIL_REPLY_TO` se configuran solo en despliegue; verificar dominio y
+DNS en Resend antes de publicar. No utilizar el remitente de otro producto.
+
+Nuevos registros por contraseña o Google reciben bienvenida una vez. Todos los
+administradores activos reciben un aviso del registro; vincular o iniciar sesión
+en una cuenta existente no repite la bienvenida. El arranque no envía bienvenidas
+a cuentas anteriores. Suscripciones: alta/recuperación, cambio de plan, cancelación
+programada, cancelación revertida, finalización, renovación y pago pendiente.
+Los avisos se basan en el estado reconciliado de Stripe y no alteran cobros.
+
+La cola notification_outbox se escribe en la misma transacción que el evento y el
+worker reclama filas con lease y SKIP LOCKED. Usa Idempotency-Key de Resend,
+reintentos acotados a 23 horas/12 intentos y no registra contenido ni destinatarios.
+El contenido entregado se elimina; los registros expiran a 30 días. Fallos permanentes
+quedan en failed_at/last_status para revisión. Corregir credenciales antes de reencolar;
+no reenviar manualmente un mensaje ambiguo fuera de la ventana de idempotencia.
+Los correos de recuperación usan la misma plantilla, con enlaces de 30 minutos, sin
+persistir tokens de recuperación en la cola.

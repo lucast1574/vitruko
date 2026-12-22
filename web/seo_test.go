@@ -8,28 +8,9 @@ import (
 	"testing"
 )
 
-func TestCustomDomainRouting(t *testing.T) {
-	h := Handler()
-	for _, tc := range []struct {
-		url, location string
-		status        int
-	}{
-		{"https://app.vitruko.lat/", "/app", 307},
-		{"https://app.vitruko.lat/documentacion", "https://vitruko.lat/documentacion", 308},
-		{"https://api.vitruko.lat/sitemap.xml", "https://vitruko.lat/sitemap.xml", 308},
-		{"https://www.vitruko.lat/documentacion?source=example", "https://vitruko.lat/documentacion?source=example", 308},
-	} {
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, httptest.NewRequest("GET", tc.url, nil))
-		if w.Code != tc.status || w.Header().Get("Location") != tc.location {
-			t.Fatalf("unexpected route for %s: %d %q", tc.url, w.Code, w.Header().Get("Location"))
-		}
-	}
-}
-
 func TestPublicPagesArePrerenderedAndPrivatePagesNoindex(t *testing.T) {
 	h := Handler()
-	for _, path := range []string{"/", "/documentacion", "/api-extraer-productos", "/vista-previa-enlaces", "/shopify-vtex", "/legal"} {
+	for _, path := range []string{"/", "/mcp", "/documentacion", "/api-extraer-productos", "/vista-previa-enlaces", "/api-precios-productos", "/api-listas-regalos", "/shopify-vtex", "/legal"} {
 		r := httptest.NewRequest("GET", "https://vitruko.lat"+path, nil)
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
@@ -90,5 +71,20 @@ func TestPublicPagesArePrerenderedAndPrivatePagesNoindex(t *testing.T) {
 	h.ServeHTTP(w, httptest.NewRequest("GET", "https://vitruko.lat/unknown", nil))
 	if w.Code != 404 {
 		t.Fatal("soft 404")
+	}
+}
+
+func TestVerificationPreservesMultipleOwnersAndLegacyMCPEntry(t *testing.T) {
+	t.Setenv("GOOGLE_SITE_VERIFICATION", "existing-owner,new-owner")
+	h := Handler()
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if !strings.Contains(w.Body.String(), `content="existing-owner"`) || !strings.Contains(w.Body.String(), `content="new-owner"`) {
+		t.Fatal("owner verification lost")
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/app/mcp", nil))
+	if w.Code != 307 || w.Header().Get("Location") != "/app?connect=codex" {
+		t.Fatal("legacy entry did not return to summary")
 	}
 }

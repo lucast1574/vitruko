@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { McpPromo } from "./public/McpPage";
+import React, { useEffect, useRef } from "react";
+import { ArrowRight, ArrowUpRight, Check, Link2 } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Logo } from "./ui";
@@ -8,34 +9,14 @@ import { useData } from "./useData";
 import BrandArrival, { createBrandArrival } from "./BrandArrival";
 import { ResourceLinks } from "./public/PublicPage";
 
-const examples = [
-  {
-    title: "Taza de cerámica",
-    description: "Una pausa, bien servida. Cerámica esmaltada de 300 ml.",
-    imageUrl: "/objects/cup.svg",
-    url: "https://tienda.example/products/taza?variant=natural",
-  },
-  {
-    title: "Lámpara de mesa",
-    description: "Luz para tus ideas. Pantalla de metal y base de madera.",
-    imageUrl: "/objects/lamp.svg",
-    url: "https://tienda.example/products/lampara",
-  },
-  {
-    title: "Bolso de lona",
-    description: "Lo esencial, contigo. Algodón resistente con asas largas.",
-    imageUrl: "/objects/bag.svg",
-    url: "https://tienda.example/products/bolso",
-  },
-];
 const faqs = [
   [
     "¿Funciona con cualquier tienda?",
-    "Puedes enviar una URL HTTPS pública. La extracción depende de los datos que publique la tienda: Open Graph, JSON-LD, microdatos y las fuentes públicas compatibles de Shopify y VTEX. Si exige iniciar sesión, bloquea la consulta o solo genera la ficha con JavaScript, puede devolver HTTP 422. No prometemos cobertura universal.",
+    "Funciona con enlaces públicos de productos y depende de la información que comparta la tienda. Algunas páginas pueden impedir la consulta o necesitar que inicies sesión. Consulta las guías para conocer las fuentes compatibles y sus límites.",
   ],
   [
     "¿Qué información devuelve?",
-    "Nombre, descripción, marca, galería, enlace normalizado, precio con moneda y disponibilidad cuando la fuente los publica. quality indica los datos faltantes y el origen de cada campo. Sin precio y moneda identificables, price es null; nunca inventamos el dato.",
+    "Nombre, descripción, marca, imágenes, enlace, precio con moneda y disponibilidad cuando la tienda los publica. Vitruko señala los datos que faltan y su procedencia. Si no encuentra un precio con su moneda, lo deja sin completar.",
   ],
   [
     "¿Qué cuenta como una petición?",
@@ -51,10 +32,8 @@ const faqs = [
   ],
 ];
 export default function Landing() {
-  const root = useRef(null),
-    [selected, setSelected] = useState(0);
+  const root = useRef(null);
   const { data } = useData("/console/plans");
-  const item = examples[selected];
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
@@ -62,22 +41,13 @@ export default function Landing() {
       const arrival = createBrandArrival(root.current);
       let entrance;
       const context = gsap.context(() => {
-        entrance = gsap
-          .timeline({ delay: arrival ? 1.7 : 0.1 })
-          .from(
-            ".v-hero h1, .v-hero .hero-lead, .v-hero .hero-cta",
-            { y: 36, opacity: 0, stagger: 0.12, duration: 0.9 },
-            0,
-          )
-          .from(
-            ".v-showcase",
-            {
-              clipPath: "inset(0 100% 0 0)",
-              duration: 1.1,
-              ease: "power3.inOut",
-            },
-            0.05,
-          );
+        // Keep the heading, actions and product visible throughout the entrance.
+        entrance = gsap.from(".hero-intro", {
+          y: 12,
+          duration: 0.45,
+          delay: arrival ? 1.4 : 0,
+          ease: "power2.out",
+        });
         gsap.utils
           .toArray(".v-reveal")
           .forEach((el) =>
@@ -96,22 +66,13 @@ export default function Landing() {
           repeat: -1,
           ease: "sine.inOut",
         });
-        gsap.to(".data-sheet", {
-          y: -32,
-          ease: "none",
-          scrollTrigger: {
-            trigger: ".v-showcase",
-            start: "top top",
-            end: "bottom top",
-            scrub: 1,
-          },
-        });
+
       }, root);
       const dismiss = () => {
         if (arrival && arrival.progress() < 1) {
           arrival.progress(1);
           entrance?.progress(1);
-          gsap.set(".v-hero h1, .hero-lead, .hero-cta, .v-showcase", {
+          gsap.set(".hero-intro", {
             clearProps: "all",
           });
         }
@@ -138,6 +99,7 @@ export default function Landing() {
           <a href="#producto">Producto</a>
           <a href="#planes">Planes</a>
           <a href="/documentacion">Documentación</a>
+          <a href="/mcp">Conectar IA</a>
         </nav>
         <a href={`${appURL}/login`}>
           Mi cuenta <ArrowUpRight size={17} />
@@ -145,100 +107,32 @@ export default function Landing() {
       </header>
       <main>
         <section className="v-hero">
-          <div className="hero-title">
-            <h1>
-              De enlace
-              <br />a producto.
-            </h1>
-            <p className="hero-lead">
-              La API que convierte una página de venta en datos que tu
-              aplicación entiende. Nombre, galería, marca, precio y disponibilidad
-              publicados por la tienda, en una petición.
-            </p>
-          </div>
-          <div className="hero-cta">
-            <a className="button" href={`${appURL}/signup`}>
-              Crea tu API key <ArrowRight size={18} />
-            </a>
-            <span>
-              1.000 peticiones al mes, gratis.
-              <br />
-              Sin tarjeta para empezar.
-            </span>
-          </div>
-          <div className="v-showcase" data-ui>
-            <div className="shop-window">
-              <div className="window-top">
-                <span>Una ficha de ejemplo</span>
-                <span>Vitruko studio</span>
-              </div>
-              <div className="v-object">
-                <img
-                  src={item.imageUrl}
-                  width="520"
-                  height="420"
-                  alt={item.title}
-                />
-              </div>
-              <div className="shop-caption">
-                <strong>{item.title}</strong>
-                <div
-                  className="object-tabs"
-                  role="tablist"
-                  aria-label="Elegir producto de ejemplo"
-                  onKeyDown={(e) => {
-                    const direction =
-                      e.key === "ArrowRight"
-                        ? 1
-                        : e.key === "ArrowLeft"
-                          ? -1
-                          : 0;
-                    if (direction) {
-                      e.preventDefault();
-                      const next =
-                        (selected + direction + examples.length) %
-                        examples.length;
-                      setSelected(next);
-                      e.currentTarget.querySelectorAll("button")[next].focus();
-                    }
-                  }}
-                >
-                  {examples.map((e, i) => (
-                    <button
-                      key={e.title}
-                      role="tab"
-                      tabIndex={selected === i ? 0 : -1}
-                      aria-selected={selected === i}
-                      onClick={() => {
-                        setSelected(i);
-                        }}
-                    >
-                      {["Taza", "Lámpara", "Bolso"][i]}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <div className="hero-intro">
+            <div className="hero-title">
+              <h1>
+                De enlace
+                <br />a producto.
+              </h1>
+              <p className="hero-lead">
+                De un enlace de tienda a una ficha lista para tu app.
+              </p>
             </div>
-            <div className="data-sheet" aria-live="polite">
-              <div className="sheet-top">
-                <span>De enlace a ficha</span>
-                <Check size={18} aria-hidden="true" />
-              </div>
-              <div className="sheet-product">
-                <span className="sheet-brand">Vitruko studio</span>
-                <h2>{item.title}</h2>
-                <p>{item.description}</p>
-              </div>
-              <dl className="sheet-fields">
-                <div><dt>Imagen del producto</dt><dd>Lista para mostrar</dd></div>
-                <div><dt>Enlace de origen</dt><dd>tienda.example</dd></div>
-              </dl>
-              <p className="sheet-context">También puedes obtener galería, precio y disponibilidad cuando la tienda los publica.</p>
-              <a className="sheet-docs" href="/documentacion">Ver la respuesta de la API <ArrowUpRight size={17} /></a>
-              <div className="sheet-bottom"><span>Ficha ilustrativa</span><span>Tu interfaz, tus reglas.</span></div>
+            <div className="hero-cta">
+              <a className="button" href={`${appURL}/signup`}>
+                Empieza gratis <ArrowRight size={18} />
+              </a>
+              <span>
+                Sin tarjeta.
+              </span>
             </div>
           </div>
+          <figure className="v-showcase" data-ui>
+            <div className="hero-source"><Link2 size={16} aria-hidden="true" /><span>tienda.example/producto</span></div>
+            <div className="v-object"><img src="/objects/cup.svg" width="520" height="420" alt="Taza de cerámica de ejemplo" /></div>
+            <figcaption className="hero-product-caption"><div><span>Ficha de ejemplo</span><strong>Taza de cerámica</strong></div><Check size={22} aria-label="Ficha lista" /></figcaption>
+          </figure>
         </section>
+        <McpPromo />
         <section className="v-statement v-reveal" id="producto">
           <h2>
             La ficha.
@@ -264,25 +158,20 @@ export default function Landing() {
               Tu interfaz sale.
             </h2>
             <p>
-              El mismo contrato para diferentes tiendas. Conserva los
-              identificadores de variante y lee los datos que la página
-              comparte.
+              Un enlace de una tienda, listo para convertirse en parte de tu
+              producto. De los favoritos de alguien a su próxima lista de regalos.
             </p>
           </div>
           <div className="process-content" data-ui>
             <div className="request-slip">
-              <h3>Tu petición</h3>
-              <pre>{`fetch("https://api.vitruko.lat/v1/extract", {
-  method: "POST",
-  headers: {
-    "X-API-Key": "TU_API_KEY",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({ url: enlace })
-})`}</pre>
-              <a href="/documentacion">
-                Ver parámetros y errores <ArrowUpRight size={16} />
-              </a>
+              <h3>Un enlace que vale la pena guardar.</h3>
+              <div className="link-preview-demo" aria-label="Ejemplo ilustrativo de un enlace de producto">
+                <Link2 size={24} aria-hidden="true" />
+                <span>tienda.example/mi-producto</span>
+                <Check size={19} aria-hidden="true" />
+              </div>
+              <p className="link-preview-copy">Deja que la ficha se complete con el nombre, las imágenes y los datos que publica la tienda.</p>
+              <a href="/documentacion">Conoce cómo integrarlo <ArrowUpRight size={16} /></a>
             </div>
             <div className="result-slip">
               <h3>Tu siguiente pantalla</h3>
@@ -300,9 +189,9 @@ export default function Landing() {
                 </div>
               </div>
               <p>
-                Asigna <code>title</code>, <code>imageUrl</code>,{" "}
-                <code>description</code> y <code>url</code> a tus componentes. Añade galería, marca, precio y disponibilidad cuando estén publicados; quality indica qué falta y el origen de cada campo.
-                Tú decides qué construir.
+                Nombre, imágenes y descripción, listos para tu siguiente pantalla.
+                Añade precio y disponibilidad cuando la tienda los comparte y
+                revisa los datos que falten antes de guardar la ficha.
               </p>
             </div>
           </div>
@@ -316,7 +205,7 @@ export default function Landing() {
           <div className="source-list">
             <p>
               <strong>Datos de la página</strong>
-              <span>Open Graph, JSON-LD de producto y microdatos.</span>
+              <span>La información pública que la tienda comparte sobre el producto.</span>
             </p>
             <p>
               <strong>Shopify y VTEX</strong>
@@ -328,8 +217,7 @@ export default function Landing() {
             </p>
           </div>
           <p className="support-note">
-            La disponibilidad depende de cada tienda. No ejecutamos JavaScript
-            ni accedemos a contenido privado.
+            La disponibilidad depende de lo que cada tienda publique. Solo trabajamos con información pública.
           </p>
         </section>
         <section className="v-account v-reveal">
@@ -454,6 +342,7 @@ export default function Landing() {
           <Logo />
           <nav>
             <a href="/documentacion">Documentación</a>
+          <a href="/mcp">Conectar IA</a>
             <a href={`${appURL}/login`}>Mi cuenta</a>
             <a href="/legal">Condiciones y privacidad</a>
             <a href="mailto:hola@nexode.app">Contacto</a>
