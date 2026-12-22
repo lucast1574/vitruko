@@ -80,3 +80,15 @@ CREATE TABLE IF NOT EXISTS notification_outbox (
  sent_at timestamptz,failed_at timestamptz,last_status integer
 );
 CREATE INDEX IF NOT EXISTS notification_outbox_pending ON notification_outbox(next_attempt_at) WHERE sent_at IS NULL AND failed_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS tracked_prices (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ key_id text NOT NULL REFERENCES api_keys(id) ON DELETE CASCADE,
+ url text NOT NULL, url_hash text NOT NULL,
+ amount text, currency text, availability text NOT NULL DEFAULT 'unknown',
+ priced_at timestamptz, attempted_at timestamptz NOT NULL,
+ due timestamptz NOT NULL, failures integer NOT NULL DEFAULT 0,
+ UNIQUE(key_id,url_hash)
+);
+CREATE INDEX IF NOT EXISTS tracked_due ON tracked_prices(due);
+CREATE INDEX IF NOT EXISTS tracked_key ON tracked_prices(key_id,id);

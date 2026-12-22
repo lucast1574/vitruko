@@ -77,3 +77,9 @@ quedan en failed_at/last_status para revisión. Corregir credenciales antes de r
 no reenviar manualmente un mensaje ambiguo fuera de la ventana de idempotencia.
 Los correos de recuperación usan la misma plantilla, con enlaces de 30 minutos, sin
 persistir tokens de recuperación en la cola.
+
+## Price tracking
+
+Successful POST /v1/extract calls return a string trackingId for the normalized public link, scoped to the calling key. Send `"track":false` for one-off calls. Links containing credential-like parameters are excluded. Older usage records have no URLs and require a fresh import.
+
+Use POST /v1/prices with `{"ids":["12","34"]}` or page through the key’s links with `{}` followed by `{"after":"<next>"}` until next is empty. Map items by trackingId, never by position. Never sell automatically from missing, stale, unavailable or mismatched-currency data. POST /v1/untrack accepts `{"trackingId":"12"}`. Every API call uses normal extract permission and quota. Background checks share the extractor and rate limits without consuming account quota. PostgreSQL leases recover abandoned work. A failed check keeps the last good price marked stale, backs off and respects source cooldowns. Successful checks target six hours, not real time.

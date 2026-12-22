@@ -28,7 +28,7 @@ const faqs = [
   ],
   [
     "¿Se conservan mis enlaces?",
-    "La caché de respuestas dura hasta cinco minutos en memoria. Tu historial muestra operación, estado y tiempo de respuesta; no guarda las URLs consultadas. No enviamos cookies de usuario ni claves a las tiendas.",
+    "Sí. Guardamos el enlace público por clave para revisar su precio cada seis horas. Usa track=false para una consulta puntual o /v1/untrack para dejar de seguirlo.",
   ],
 ];
 export default function Landing() {

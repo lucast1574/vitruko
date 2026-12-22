@@ -68,3 +68,29 @@ func TestRichResponsePreservesLegacyFieldsAndCacheObservation(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+func TestTrackingOnCacheHitAndOptOut(t *testing.T) {
+	api := New()
+	api.fetch = func(_ context.Context, raw string) (linkpreview.Metadata, error) {
+		return linkpreview.Metadata{URL: raw, Title: "Test"}, nil
+	}
+	for _, track := range []bool{false, true} {
+		body := `{"url":"https://shop.example/item?utm_source=example&variant=red"}`
+		if !track {
+			body = strings.TrimSuffix(body, "}") + `,"track":false}`
+		}
+		req := httptest.NewRequest("POST", "/v1/extract", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req = WithTracker(req, func(raw string, m linkpreview.Metadata) (string, error) {
+			if !track || raw != "https://shop.example/item?variant=red" || m.Quality.ExtractedAt == "" {
+				t.Fatal("incorrect tracking")
+			}
+			return "41", nil
+		})
+		w := httptest.NewRecorder()
+		api.Handler().ServeHTTP(w, req)
+		if w.Code != 200 || strings.Contains(w.Body.String(), `"trackingId":"41"`) != track {
+			t.Fatal(w.Body)
+		}
+	}
+}

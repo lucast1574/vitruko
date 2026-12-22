@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Vitruko API",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Extrae fichas públicas de productos con galería, marca, precio, disponibilidad y calidad de los datos cuando la fuente los publica. No ejecuta JavaScript ni supera bloqueos de las tiendas.",
     "contact": {
       "name": "Vitruko",
@@ -40,6 +40,11 @@
                     "type": "string",
                     "format": "uri",
                     "maxLength": 2048
+                  },
+                  "track": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Guardar la URL pública para revisar su precio cada seis horas. Usa false para una consulta puntual."
                   }
                 }
               }
@@ -93,26 +98,7 @@
                       "description": "Marca publicada por la fuente; cadena vacía si falta."
                     },
                     "price": {
-                      "type": "object",
-                      "nullable": true,
-                      "required": [
-                        "amount",
-                        "currency"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "amount": {
-                          "type": "string",
-                          "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,6})?$",
-                          "description": "Importe decimal en unidades principales, nunca centavos. Se conserva como string para evitar pérdida de precisión."
-                        },
-                        "currency": {
-                          "type": "string",
-                          "pattern": "^[A-Z]{3}$",
-                          "description": "Código de moneda publicado por la fuente; no se infiere del dominio ni del símbolo."
-                        }
-                      },
-                      "description": "null si falta importe o moneda, o no hay una oferta única identificable. No incluye envío ni conversión de moneda."
+                      "$ref": "#/components/schemas/Price"
                     },
                     "availability": {
                       "type": "string",
@@ -189,6 +175,10 @@
                           "description": "Momento de extracción UTC; una respuesta desde caché conserva el valor original."
                         }
                       }
+                    },
+                    "trackingId": {
+                      "type": "string",
+                      "description": "Identificador del seguimiento asociado a esta clave, si se guardó."
                     }
                   }
                 }
@@ -230,6 +220,177 @@
           }
         }
       }
+    },
+    "/v1/prices": {
+      "post": {
+        "summary": "Consultar los últimos precios de esta clave, hasta 100 por página",
+        "operationId": "prices",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "after": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Una petición por lote con el permiso extract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "trackingId": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "price": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "availability": {
+                            "type": "string"
+                          },
+                          "pricedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "attemptedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "description": "No usar el importe para nuevas ventas si es true."
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "type": "string",
+                      "description": "Enviar como after. Vacío al final."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "URL o JSON inválido"
+          },
+          "401": {
+            "description": "Clave ausente, inválida o revocada"
+          },
+          "403": {
+            "description": "Sin permiso extract o cuenta suspendida"
+          },
+          "429": {
+            "description": "Cuota, velocidad o límite temporal de la tienda. code=source_rate_limited identifica una restricción de la fuente, distinta de la cuota de tu cuenta. Respeta Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos que debes esperar antes de reintentar.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio ocupado o renovación pendiente"
+          }
+        }
+      }
+    },
+    "/v1/untrack": {
+      "post": {
+        "summary": "Eliminar el seguimiento de un enlace de esta clave",
+        "operationId": "untrack",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "trackingId": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "trackingId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Una petición por lote con el permiso extract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "URL o JSON inválido"
+          },
+          "401": {
+            "description": "Clave ausente, inválida o revocada"
+          },
+          "403": {
+            "description": "Sin permiso extract o cuenta suspendida"
+          },
+          "429": {
+            "description": "Cuota, velocidad o límite temporal de la tienda. code=source_rate_limited identifica una restricción de la fuente, distinta de la cuota de tu cuenta. Respeta Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos que debes esperar antes de reintentar.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio ocupado o renovación pendiente"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -239,6 +400,30 @@
         "in": "header",
         "name": "X-API-Key",
         "description": "También se admite Authorization: Bearer. Nunca envíes la clave en la URL."
+      }
+    },
+    "schemas": {
+      "Price": {
+        "type": "object",
+        "nullable": true,
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,6})?$",
+            "description": "Importe decimal en unidades principales, nunca centavos. Se conserva como string para evitar pérdida de precisión."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "Código de moneda publicado por la fuente; no se infiere del dominio ni del símbolo."
+          }
+        },
+        "description": "null si falta importe o moneda, o no hay una oferta única identificable. No incluye envío ni conversión de moneda."
       }
     }
   },

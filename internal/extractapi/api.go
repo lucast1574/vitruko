@@ -53,7 +53,8 @@ func (a *API) Handler() http.Handler {
 }
 func (a *API) extract(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		URL string `json:"url"`
+		URL   string `json:"url"`
+		Track *bool  `json:"track"`
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10))
 	decoder.DisallowUnknownFields()
@@ -71,46 +72,66 @@ func (a *API) extract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key := linkpreview.NormalizeURL(in.URL)
-	a.mu.Lock()
-	entry, ok := a.cache[key]
-	a.mu.Unlock()
-	if ok && time.Now().Before(entry.expires) {
-		w.Header().Set("X-Cache", "HIT")
-		respond(w, 200, entry.data)
-		return
-	}
-	shared := a.work.DoChan(key, func() (any, error) {
-		return a.fetchShared(key)
-	})
-	var outcome singleflight.Result
-	select {
-	case outcome = <-shared:
-	case <-r.Context().Done():
-		fail(w, 408, "request_cancelled", "La petición fue cancelada. Reintenta cuando estés listo.")
-		return
-	}
-	if outcome.Err != nil {
-		if errors.Is(outcome.Err, errBusy) {
+	data, hit, err := a.Lookup(r.Context(), key)
+	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			fail(w, 408, "request_cancelled", "La petición fue cancelada.")
+			return
+		}
+		if errors.Is(err, errBusy) {
 			w.Header().Set("Retry-After", "2")
 			fail(w, 503, "busy", "La extracción está ocupada. Reintenta en unos segundos.")
 			return
 		}
 		var limited *linkpreview.SourceRateLimit
-		if errors.As(outcome.Err, &limited) {
+		if errors.As(err, &limited) {
 			w.Header().Set("Retry-After", strconv.Itoa(limited.RetryAfter()))
 			fail(w, 429, "source_rate_limited", limited.Error())
 			return
 		}
-		fail(w, 422, "extraction_unavailable", outcome.Err.Error())
+		fail(w, 422, "extraction_unavailable", err.Error())
 		return
 	}
-	result := outcome.Val.(fetchResult)
-	if result.hit {
+
+	var id string
+	if track, ok := r.Context().Value(trackerKey{}).(Tracker); ok && (in.Track == nil || *in.Track) {
+		id, err = track(key, data)
+		if err != nil {
+			fail(w, 503, "tracking_unavailable", "No se pudo guardar el seguimiento. Reintenta.")
+			return
+		}
+	}
+	if hit {
 		w.Header().Set("X-Cache", "HIT")
 	} else {
 		w.Header().Set("X-Cache", "MISS")
 	}
-	respond(w, 200, result.data)
+	respond(w, 200, struct {
+		linkpreview.Metadata
+		TrackingID string `json:"trackingId,omitempty"`
+	}{data, id})
+}
+
+type trackerKey struct{}
+type Tracker func(string, linkpreview.Metadata) (string, error)
+
+func WithTracker(r *http.Request, fn Tracker) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), trackerKey{}, fn))
+}
+
+// Lookup shares source limits, cache and in-flight work with scheduled refreshes.
+func (a *API) Lookup(ctx context.Context, key string) (linkpreview.Metadata, bool, error) {
+	shared := a.work.DoChan(key, func() (any, error) { return a.fetchShared(key) })
+	select {
+	case outcome := <-shared:
+		if outcome.Err != nil {
+			return linkpreview.Metadata{}, false, outcome.Err
+		}
+		result := outcome.Val.(fetchResult)
+		return result.data, result.hit, nil
+	case <-ctx.Done():
+		return linkpreview.Metadata{}, false, ctx.Err()
+	}
 }
 
 var errBusy = errors.New("extractor occupied")

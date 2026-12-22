@@ -137,8 +137,8 @@ Object.assign(pages, {
         "text": "Consulta quality.fieldSources y quality.missingFields junto con quality.extractedAt. Los metadatos públicos de producto, como JSON-LD, tienen prioridad sobre datos genéricos cuando son identificables. Los resultados pueden estar en caché hasta cinco minutos; no presentes la extracción como una comprobación de precio en tiempo real."
       },
       {
-        "title": "Una integración, no un monitor automático",
-        "text": "Envía POST /v1/extract desde tu servidor con una URL HTTPS pública y una clave con permiso extract. La API procesa una página por petición: no programa rastreos, no ejecuta JavaScript y no evita bloqueos o protecciones de la fuente. Respeta las condiciones de cada sitio y maneja los errores antes de reintentar."
+        "title": "Actualiza los precios en tu catálogo",
+        "text": "Envía POST /v1/extract y guarda el trackingId con tu producto. Vitruko revisa los enlaces públicos cada seis horas aproximadamente. Desde tu servidor consulta POST /v1/prices con la misma clave, comprueba moneda y disponibilidad y actualiza tu catálogo. Si stale es verdadero o falta el precio, espera una nueva verificación antes de vender."
       }
     ]
   },

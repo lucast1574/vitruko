@@ -8,10 +8,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lucast1574/vitruko/internal/extractapi"
 )
 
 func apiEndpoint(path string) string {
-	if path == "/v1/extract" {
+	if path == "/v1/extract" || path == "/v1/prices" || path == "/v1/untrack" {
 		return "extract"
 	}
 	return ""
@@ -157,7 +159,7 @@ func (p *Platform) protectAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method != "POST" {
 		w.Header().Set("Allow", "POST, OPTIONS")
-		problem(w, 405, "method", "Usa POST para extraer una ficha de producto.")
+		problem(w, 405, "method", "Usa POST para esta operación.")
 		return
 	}
 	raw := r.Header.Get("X-API-Key")
@@ -199,6 +201,13 @@ func (p *Platform) protectAPI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Quota-Reset", a.End.Format(time.RFC3339))
 	start := time.Now()
 	writer := &statusWriter{ResponseWriter: w}
-	p.geo.ServeHTTP(writer, r)
-	p.finish(a, endpoint, writer.status, time.Since(start))
+	switch r.URL.Path {
+	case "/v1/prices":
+		p.prices(writer, r, a.KeyID)
+	case "/v1/untrack":
+		p.untrack(writer, r, a.KeyID)
+	default:
+		p.geo.ServeHTTP(writer, extractapi.WithTracker(r, p.track(r.Context(), a.KeyID)))
+	}
+	p.finish(a, strings.TrimPrefix(r.URL.Path, "/v1/"), writer.status, time.Since(start))
 }

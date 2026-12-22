@@ -84,6 +84,14 @@ export default function Docs({
         <Inspector embedded />
       </section>
       <section>
+        <h2>Actualizar precios en tu tienda</h2>
+        <p>Guarda el <code>trackingId</code> de cada respuesta de <code>POST /v1/extract</code> junto al producto. Vitruko vuelve a consultar cada enlace público aproximadamente cada seis horas. Las variantes conservan sus identificadores. Las revisiones automáticas no gastan cuota.</p>
+        <p>Desde tu servidor, usa la misma API key y envía hasta 100 identificadores por petición a <code>POST /v1/prices</code>. Cada lote cuesta una petición. También puedes enviar <code>{"{}"}</code> para listar los enlaces y pasar <code>next</code> como <code>after</code> hasta recibir una cadena vacía.</p>
+        <pre>{`{"ids":["12","34"]}`}</pre>
+        <p>Relaciona cada elemento de <code>items</code> por su <code>trackingId</code>. Comprueba la moneda, la disponibilidad y <code>pricedAt</code> antes de actualizar tu base de datos. Si falta el precio o <code>stale</code> es verdadero, suspende la venta hasta verificarlo. El último precio conocido puede seguir presente tras un fallo. Vitruko no modifica tu web por sí solo.</p>
+        <p>Para importar enlaces anteriores, consulta cada uno de nuevo. Si prefieres una consulta sin seguimiento, añade <code>{'"track": false'}</code> al cuerpo de extracción. Para eliminar un seguimiento existente, envía su <code>trackingId</code> a <code>POST /v1/untrack</code>.</p>
+      </section>
+      <section>
         <h2>Cuotas y caché</h2>
         <p>
           Las cabeceras <code>X-Quota-Limit</code>,{" "}
