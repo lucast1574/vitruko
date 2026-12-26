@@ -143,8 +143,11 @@ func Parse(body io.Reader, base string) Metadata {
 
 	if u, err := url.Parse(base); err == nil {
 		out.ImageURL = checkedImageURL(u, out.ImageURL)
-		if out.Price == nil && mercadoHost(u.Hostname()) {
-			mercado.fill(&out, u)
+		if mercadoHost(u.Hostname()) {
+			mercado.validatePrice(&out, u)
+			if out.Price == nil {
+				mercado.fill(&out, u)
+			}
 		}
 	}
 	out.Title = truncate(out.Title, 240)

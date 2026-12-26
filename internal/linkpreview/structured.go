@@ -101,6 +101,10 @@ func selectProduct(nodes []map[string]any, base string) Metadata {
 			q := b.Query()
 			q.Del("variant")
 			q.Del("skuId")
+			if mercadoHost(b.Hostname()) {
+				q.Del("pdp_filters")
+				q.Del("wid")
+			}
 			b.RawQuery = q.Encode()
 			if !sameProductURL(raw, b.String()) {
 				return Metadata{warnings: []string{"product_not_confirmed"}}
@@ -117,17 +121,34 @@ func selectProduct(nodes []map[string]any, base string) Metadata {
 	if warning != "" {
 		m.warnings = append(m.warnings, warning)
 	}
-	// A variant URL must not silently inherit a generic offer's price or stock.
-	page, _ := url.Parse(base)
-	selectedVariant := page != nil && (page.Query().Get("variant") != "" || page.Query().Get("skuId") != "")
-	if offer != nil && selectedVariant && !nodeMatches(offer, base) && !nodeMatches(chosen, base) {
+	if offer == nil {
+		return m
+	}
+	if !matchesSelection(base, chosen, offer) {
 		m.warnings = append(m.warnings, "variant_not_confirmed")
-	} else if offer != nil {
+	} else {
 		m.Price = price(stringValue(offer["price"]), stringValue(offer["priceCurrency"]))
 		m.Availability = availability(stringValue(offer["availability"]))
 	}
 	return m
 }
+
+// A variant URL must not silently inherit a generic offer's price or stock.
+func matchesSelection(base string, product, offer map[string]any) bool {
+	page, err := url.Parse(base)
+	if err != nil {
+		return false
+	}
+	if mercadoHost(page.Hostname()) && !mercadoOfferMatches(page, offer) {
+		return false
+	}
+	q := page.Query()
+	if q.Get("variant") == "" && q.Get("skuId") == "" {
+		return true
+	}
+	return nodeMatches(offer, base) || nodeMatches(product, base)
+}
+
 func brandName(v any) string {
 	switch x := v.(type) {
 	case string:

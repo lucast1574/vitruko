@@ -51,13 +51,14 @@ func fetchWithClient(ctx context.Context, raw string, client *http.Client) (Meta
 		}
 		return Metadata{}, errors.New("No pudimos leer el artículo. Puedes completar sus datos.")
 	}
-	// Read bounded HTML, including product JSON-LD placed after the head.
-	reader, err := charset.NewReader(io.LimitReader(res.Body, 4<<20), res.Header.Get("Content-Type"))
-	if err != nil {
+	body, err := readHTML(res)
+	if err != nil && len(body) == 0 {
 		return Metadata{}, errors.New("No pudimos leer la ficha del producto.")
 	}
-	body, _ := io.ReadAll(io.LimitReader(reader, 4<<20))
 	data := Parse(bytes.NewReader(body), res.Request.URL.String())
+	if mercadoHost(page.Hostname()) && sameProductURL(res.Request.URL.String(), raw) {
+		completeMercadoPrice(ctx, client, &data)
+	}
 	if data.ImageURL == "" || !usefulTitle(data.Title, raw) || data.Price == nil || data.Availability == "unknown" {
 		if extra := vtexStorefront(ctx, client, res.Request.URL, body); extra.Title != "" {
 			data = mergeMetadata(data, extra)
@@ -73,16 +74,29 @@ func fetchWithClient(ctx context.Context, raw string, client *http.Client) (Meta
 	return data, nil
 }
 
-func previewRequest(ctx context.Context, raw string) *http.Request {
+func readHTML(res *http.Response) ([]byte, error) {
+	// Read bounded HTML, including product JSON-LD placed after the head.
+	reader, err := charset.NewReader(io.LimitReader(res.Body, 4<<20), res.Header.Get("Content-Type"))
+	if err != nil {
+		return nil, err
+	}
+	return io.ReadAll(io.LimitReader(reader, 4<<20))
+}
+
+func productRequest(ctx context.Context, raw string) *http.Request {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
-	agent := "Vitruko/1.0 (+https://vitruko.lat; product preview)"
+	req.Header.Set("User-Agent", "Vitruko/1.0 (+https://vitruko.lat; product preview)")
+	req.Header.Set("Accept", "text/html")
+	req.Header.Set("Accept-Language", "es-PE,es;q=0.9,en;q=0.7")
+	return req
+}
+
+func previewRequest(ctx context.Context, raw string) *http.Request {
+	req := productRequest(ctx, raw)
 	// Mercado Libre serves product Open Graph through its share-preview profile.
 	// Keep Vitruko identified; no account cookies or private API are involved.
 	if mercadoHost(req.URL.Hostname()) {
-		agent = "WhatsApp/2.24.7.81 Vitruko/1.0 (+https://vitruko.lat; product link preview)"
+		req.Header.Set("User-Agent", "WhatsApp/2.24.7.81 Vitruko/1.0 (+https://vitruko.lat; product link preview)")
 	}
-	req.Header.Set("User-Agent", agent)
-	req.Header.Set("Accept", "text/html")
-	req.Header.Set("Accept-Language", "es-PE,es;q=0.9,en;q=0.7")
 	return req
 }

@@ -50,3 +50,26 @@ func (m mercadoSEO) fill(out *Metadata, page *url.URL) {
 		out.warnings = append(out.warnings, "price_not_in_metadata")
 	}
 }
+
+// Unscoped meta tags cannot disambiguate sellers. JSON-LD offers have
+// already been checked against the listing by selectProduct.
+func (m mercadoSEO) validatePrice(out *Metadata, page *url.URL) {
+	if out.Price == nil || out.sources["price"] == "json_ld" {
+		return
+	}
+	q := page.Query()
+	if q.Has("pdp_filters") || q.Has("wid") || (m.canonical != "" && !sameProductURL(m.canonical, page.String())) {
+		out.Price = nil
+	}
+}
+
+// A catalog URL can identify multiple listings. An explicit item selection
+// needs proof on the offer itself, even when the parent Product URL matches.
+func mercadoOfferMatches(page *url.URL, offer map[string]any) bool {
+	q := page.Query()
+	raw := stringValue(offer["url"])
+	if raw == "" && !q.Has("pdp_filters") && !q.Has("wid") {
+		return true
+	}
+	return sameProductURL(raw, page.String())
+}
