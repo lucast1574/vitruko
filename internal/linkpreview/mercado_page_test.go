@@ -34,6 +34,9 @@ func TestMercadoPriceSupplement(t *testing.T) {
 			calls := 0
 			client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				calls++
+				if calls == 3 && r.URL.String() == mercadoListingURL(tc.raw) && tc.amount == "" && tc.status != 429 {
+					return &http.Response{Request: r, StatusCode: 302, Header: http.Header{"Location": {"/gz/account-verification"}}, Body: http.NoBody}, nil
+				}
 				if r.URL.String() != tc.raw || calls > 2 {
 					t.Fatal(r.URL, calls)
 				}
@@ -54,6 +57,9 @@ func TestMercadoPriceSupplement(t *testing.T) {
 			m = Complete(m)
 			if err != nil || m.Title != "Original" || m.ImageURL == "" || (calls == 1) != (tc.status == 0) {
 				t.Fatal(m, calls, err)
+			}
+			if slices.Contains(m.Quality.Warnings, "listing_verification_required") != (calls == 3) || (tc.status == 302 && calls != 3) {
+				t.Fatal(m.Quality, calls)
 			}
 			if slices.Contains(m.Quality.Warnings, "store_verification_required") != (tc.status == 302) {
 				t.Fatal(m.Quality)

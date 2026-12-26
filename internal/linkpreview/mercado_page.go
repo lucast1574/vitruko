@@ -3,6 +3,7 @@ package linkpreview
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -18,25 +19,38 @@ func completeMercadoPrice(ctx context.Context, client *http.Client, card *Metada
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	pageClient := &http.Client{Transport: client.Transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	res, err := pageClient.Do(productRequest(ctx, card.URL))
-	if err != nil {
-		return
-	}
-	defer res.Body.Close()
-	if next, err := res.Location(); err == nil && next.Path == "/gz/account-verification" {
+	body, err := mercadoHTML(ctx, pageClient, card.URL)
+	var page Metadata
+	switch err {
+	case errVerification:
 		card.warnings = append(card.warnings, "store_verification_required")
+	case nil:
+		page = Parse(bytes.NewReader(body), card.URL)
+		if len(page.warnings) > 0 && !slices.Contains(page.warnings, "price_not_in_metadata") {
+			return
+		}
+		if page.Price != nil && (!page.detected || !usefulTitle(page.Title, card.URL)) {
+			return
+		}
+	default:
 		return
 	}
-	if res.StatusCode != http.StatusOK || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
-		return
-	}
-	body, err := readHTML(res)
-	if err != nil {
-		return
-	}
-	page := Parse(bytes.NewReader(body), card.URL)
-	if page.Price == nil || len(page.warnings) > 0 || !page.detected || !usefulTitle(page.Title, card.URL) {
-		return
+	if page.Price == nil {
+		listing := mercadoListingURL(card.URL)
+		if listing == "" || page.Availability == "out_of_stock" || page.Availability == "discontinued" {
+			return
+		}
+		body, err := mercadoHTML(ctx, pageClient, listing)
+		if err == errVerification {
+			card.warnings = append(card.warnings, "listing_verification_required")
+		}
+		if err != nil {
+			return
+		}
+		page = mercadoListingPrice(body, card.URL)
+		if page.Price == nil {
+			return
+		}
 	}
 	card.Price = page.Price
 	setSource(card, "price", page.sources["price"])
@@ -45,4 +59,22 @@ func completeMercadoPrice(ctx context.Context, client *http.Client, card *Metada
 		card.Availability = page.Availability
 		setSource(card, "availability", page.sources["availability"])
 	}
+}
+
+var errVerification = errors.New("store verification required")
+
+// A verification redirect has no product HTML. Never request the challenge.
+func mercadoHTML(ctx context.Context, client *http.Client, raw string) ([]byte, error) {
+	res, err := client.Do(productRequest(ctx, raw))
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	if next, err := res.Location(); err == nil && next.Path == "/gz/account-verification" {
+		return nil, errVerification
+	}
+	if res.StatusCode != http.StatusOK || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
+		return nil, errors.New("no public product HTML")
+	}
+	return readHTML(res)
 }

@@ -10,7 +10,7 @@ func productMetadata(raw string) Metadata { return productMetadataForPage(raw, "
 func productMetadataForPage(raw, base string) Metadata {
 	return selectProduct(decodeProducts(raw), base)
 }
-func decodeProducts(raw string) []map[string]any {
+func decodeProducts(raw string, extraKeys ...string) []map[string]any {
 	var v any
 	d := json.NewDecoder(strings.NewReader(raw))
 	d.UseNumber()
@@ -18,6 +18,7 @@ func decodeProducts(raw string) []map[string]any {
 		return nil
 	}
 	products := []map[string]any{}
+	keys := append([]string{"@graph", "mainEntity", "hasVariant"}, extraKeys...)
 	var walk func(any, int)
 	walk = func(v any, depth int) {
 		if depth > 12 || len(products) >= 128 {
@@ -33,7 +34,7 @@ func decodeProducts(raw string) []map[string]any {
 				products = append(products, node)
 				return
 			}
-			for _, key := range []string{"@graph", "mainEntity", "hasVariant"} {
+			for _, key := range keys {
 				walk(node[key], depth+1)
 			}
 		}

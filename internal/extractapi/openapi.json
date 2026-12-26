@@ -165,7 +165,10 @@
                               "multiple_products",
                               "multiple_offers",
                               "price_range",
-                              "variant_not_confirmed"
+                              "variant_not_confirmed",
+                              "price_not_in_metadata",
+                              "store_verification_required",
+                              "listing_verification_required"
                             ]
                           }
                         },
