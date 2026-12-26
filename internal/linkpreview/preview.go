@@ -40,6 +40,7 @@ func Parse(body io.Reader, base string) Metadata {
 	structured := Metadata{}
 	var products []map[string]any
 	var amount, currency string
+	var mercado mercadoSEO
 	inBody := false
 	for {
 		kind := z.Next()
@@ -77,15 +78,19 @@ func Parse(body io.Reader, base string) Metadata {
 		if (kind != html.StartTagToken && kind != html.SelfClosingTagToken) || token.Data != "meta" {
 			continue
 		}
-		key, value := "", ""
+		key, value, prop := "", "", ""
 		for _, attr := range token.Attr {
 			if attr.Key == "property" || attr.Key == "name" {
 				key = strings.ToLower(attr.Val)
+			}
+			if attr.Key == "itemprop" {
+				prop = strings.ToLower(attr.Val)
 			}
 			if attr.Key == "content" {
 				value = attr.Val
 			}
 		}
+		mercado.read(key, prop, value)
 		switch key {
 		case "og:type":
 			out.detected = value == "product" || value == "og:product"
@@ -138,6 +143,9 @@ func Parse(body io.Reader, base string) Metadata {
 
 	if u, err := url.Parse(base); err == nil {
 		out.ImageURL = checkedImageURL(u, out.ImageURL)
+		if out.Price == nil && mercadoHost(u.Hostname()) {
+			mercado.fill(&out, u)
+		}
 	}
 	out.Title = truncate(out.Title, 240)
 	out.Description = plainStoreDescription(out.Description)
