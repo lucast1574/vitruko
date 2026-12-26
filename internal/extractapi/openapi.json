@@ -152,7 +152,8 @@
                               "html_title",
                               "product_meta",
                               "shopify_json",
-                              "vtex_json"
+                              "vtex_json",
+                              "mercado_listing"
                             ]
                           }
                         },

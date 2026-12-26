@@ -103,7 +103,7 @@ func readMicroProduct(root *html.Node) Metadata {
 	return out
 }
 func nodeText(n *html.Node, depth int) string {
-	if depth > 20 {
+	if n == nil || depth > 20 {
 		return ""
 	}
 	if n.Type == html.TextNode {

@@ -16,6 +16,7 @@ const sources = {
   html_title: "Título de la página",
   product_meta: "Metadatos de producto",
   shopify_json: "Ficha pública de Shopify",
+  mercado_listing: "Precio publicado en el listado de Mercado Libre",
   vtex_json: "Ficha pública de VTEX",
 };
 const stock = {

@@ -9,7 +9,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-var mercadoPath = regexp.MustCompile(`^/([a-z0-9]+(?:-[a-z0-9]+)*)/(?:up/MPEU|p/MPE)[0-9]+/?$`)
+var mercadoPath = regexp.MustCompile(`^/([a-z0-9]+(?:-[a-z0-9]+)*)/((?:up/MPEU|p/MPE)[0-9]+)/?$`)
 
 // Derive only a public search slug. Never forward the original query or
 // fetch a URL supplied by a result, script or redirect.
@@ -55,6 +55,8 @@ func mercadoListingPrice(body []byte, target string) Metadata {
 
 func listingOffers(n *html.Node, target string) []Metadata {
 	switch {
+	case hasClass(n, "poly-card"):
+		return []Metadata{mercadoCardOffer(n, target)}
 	case n.Data == "script" && strings.EqualFold(attribute(n, "type"), "application/ld+json") && n.FirstChild != nil:
 		var hits []Metadata
 		for _, product := range decodeProducts(n.FirstChild.Data, "itemListElement", "item") {
